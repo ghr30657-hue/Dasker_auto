@@ -1,0 +1,138 @@
+-- Follow Player.txt --
+-- واجهة فينوم الحادة بخلفية RGB متحركة ومدى 60 بلوكة - Dasker Hub --
+
+local main = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
+local onof = Instance.new("TextButton")
+local TextLabel = Instance.new("TextLabel")
+local SubLabel = Instance.new("TextLabel")
+
+main.Name = "main"
+main.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+main.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+main.ResetOnSpawn = false
+
+-- اللوحة الخلفية: حواف حادة جداً وألوان RGB متحركة بالكامل في الخلفية
+Frame.Parent = main
+Frame.BorderSizePixel = 0
+Frame.Position = UDim2.new(0.4, 0, 0.4, 0)
+Frame.Size = UDim2.new(0, 220, 0, 120)
+Frame.Active = true
+Frame.Draggable = true
+
+-- العنوان الرئيسي العلوي (نفس تقسيمة صورة 976.jpg)
+TextLabel.Parent = Frame
+TextLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+TextLabel.BackgroundTransparency = 0.4 -- شفافية خفيفة لتبقيه متناسقاً مع خلفية الـ RGB
+TextLabel.BorderSizePixel = 0
+TextLabel.Position = UDim2.new(0, 0, 0, 5)
+TextLabel.Size = UDim2.new(1, 0, 0, 25)
+TextLabel.Font = Enum.Font.SourceSansBold
+TextLabel.Text = "DASKER"
+TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255) -- نص أبيض صافي
+TextLabel.TextSize = 24.000
+
+-- النص الفرعي السفلي (نفس تقسيمة صورة 976.jpg)
+SubLabel.Parent = Frame
+SubLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+SubLabel.BackgroundTransparency = 0.4
+SubLabel.BorderSizePixel = 0
+SubLabel.Position = UDim2.new(0, 0, 0, 30)
+SubLabel.Size = UDim2.new(1, 0, 0, 20)
+SubLabel.Font = Enum.Font.SourceSans
+SubLabel.Text = "داسكر أوتو بلاي"
+SubLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+SubLabel.TextSize = 16.000
+
+-- زر التشغيل والإطفاء (تصميم حاد ومدمج داخل الخلفية الملونة)
+onof.Name = "onof"
+onof.Parent = Frame
+onof.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+onof.BackgroundTransparency = 0.2
+onof.BorderSizePixel = 1
+onof.BorderColor3 = Color3.fromRGB(255, 255, 255) -- حدود بيضاء حادة لتبرز فوق الـ RGB
+onof.Position = UDim2.new(0.08, 0, 0.55, 0)
+onof.Size = UDim2.new(0, 184, 0, 40)
+onof.Font = Enum.Font.SourceSansBold
+onof.Text = "تشغيل"
+onof.TextColor3 = Color3.fromRGB(255, 255, 255)
+onof.TextSize = 22.000
+
+-- متغيرات الملاحقة والنظام
+local following = false
+local lplayer = game:GetService("Players").LocalPlayer
+
+-- 🌈 نظام تدوير الألوان الحية (RGB) للخلفية بالكامل مع الحفاظ على وضوح الأزرار
+task.spawn(function()
+	local hue = 0
+	while true do
+		hue = hue + (1/250) -- سرعة حركة الألوان الممتعة والناعمة
+		if hue > 1 then hue = 0 end
+		local color = Color3.fromHSV(hue, 0.75, 0.8) -- ألوان RGB حية ومتحركة بالكامل
+		
+		Frame.BackgroundColor3 = color
+		task.wait(0.02)
+	end
+end)
+
+-- دالة البحث عن أقرب لاعب (مدى 60 بلوكة = 240 Studs)
+local function GetClosestPlayer()
+	local closestPlayer = nil
+	local shortestDistance = 240 -- 60 بلوكة حقيقية
+	
+	local myChar = lplayer.Character
+	if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+	local myPos = myChar.HumanoidRootPart.Position
+	
+	for _, player in pairs(game:GetService("Players"):GetPlayers()) do
+		if player ~= lplayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			local targetRoot = player.Character.HumanoidRootPart
+			local distance = (myPos - targetRoot.Position).Magnitude
+			
+			if distance < shortestDistance then
+				shortestDistance = distance
+				closestPlayer = player
+			end
+		end
+	end
+	return closestPlayer
+end
+
+-- حلقة الملاحقة بالمشي الطبيعي
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		if following then
+			local myChar = lplayer.Character
+			if myChar and myChar:FindFirstChildOfClass("Humanoid") then
+				local myHum = myChar:FindFirstChildOfClass("Humanoid")
+				local targetPlayer = GetClosestPlayer()
+				
+				if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+					myHum:MoveTo(targetPlayer.Character.HumanoidRootPart.Position)
+				else
+					myHum:MoveTo(myChar.HumanoidRootPart.Position)
+				end
+			end
+		end
+	end
+end)
+
+-- التحكم بالزر (تشغيل / إيقاف)
+onof.MouseButton1Click:Connect(function()
+	if following then
+		following = false
+		onof.Text = "تشغيل"
+		onof.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+		
+		local myChar = lplayer.Character
+		if myChar and myChar:FindFirstChildOfClass("Humanoid") then
+			myChar:FindFirstChildOfClass("Humanoid"):MoveTo(myChar.HumanoidRootPart.Position)
+		end
+	else
+		following = true
+		onof.Text = "إيقاف"
+		onof.BackgroundColor3 = Color3.fromRGB(40, 40, 40) -- تغميق الزر عند التفعيل
+	end
+end)
+  
